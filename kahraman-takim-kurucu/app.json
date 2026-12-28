@@ -4,10 +4,30 @@
     "slug": "kahraman-takim-kurucu",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
     "scheme": "kahramantakimkurucu",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0e1729",
-    "plugins": ["expo-router"],
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#14213d",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0e1729",
+          "image": "./assets/images/logo.png",
+          "imageWidth": 160
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
