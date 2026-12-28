@@ -1,147 +1,133 @@
-import { useRef, useState } from 'react';
-import { View, Text, TextInput, Image, Pressable, StyleSheet } from 'react-native';
-import { CameraView, useCameraPermissions, type CameraType } from 'expo-camera';
+import { useEffect, useState } from 'react';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import * as Location from 'expo-location';
 import { Colors } from '@/constants/Colors';
 
-// Kendin dene: seçilen sınıf fotoğrafın çerçeve rengini belirliyor
-const CLASSES = [
-  { name: 'Savaşçı', color: Colors.danger },
-  { name: 'Büyücü', color: Colors.blue },
-  { name: 'Okçu', color: Colors.success },
-];
+type Point = { latitude: number; longitude: number };
 
-export default function CharacterPhoto() {
-  const [permission, requestPermission] = useCameraPermissions();
-  const [facing, setFacing] = useState<CameraType>('front');
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [heroClass, setHeroClass] = useState(CLASSES[0]);
-  const cameraRef = useRef<CameraView>(null);
+// Haversine formülü: iki konum arasındaki mesafe (metre)
+function distanceInMeters(a: Point, b: Point) {
+  const R = 6371000;
+  const toRad = (degree: number) => (degree * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLon = toRad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
 
-  // İzin durumu henüz bilinmiyor
-  if (!permission) {
-    return <View style={styles.container} />;
-  }
+// Mesafeyi oyunun diline çevirir
+function hint(distance: number) {
+  if (distance < 10) return { text: 'Hazineyi buldun!', color: Colors.success };
+  if (distance < 30) return { text: 'Çok sıcak!', color: Colors.danger };
+  if (distance < 100) return { text: 'Ilık', color: Colors.gold };
+  return { text: 'Soğuk', color: Colors.blue };
+}
 
-  if (!permission.granted) {
+export default function TreasureHunt() {
+  const [permission, setPermission] = useState<'waiting' | 'granted' | 'denied'>('waiting');
+  const [position, setPosition] = useState<Point | null>(null);
+  const [treasure, setTreasure] = useState<Point | null>(null);
+
+  useEffect(() => {
+    let subscription: Location.LocationSubscription | null = null;
+    let ignore = false;
+
+    async function startWatching() {
+      const result = await Location.requestForegroundPermissionsAsync();
+      if (ignore) return;
+      if (result.status !== 'granted') {
+        setPermission('denied');
+        return;
+      }
+      setPermission('granted');
+
+      subscription = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.High, distanceInterval: 1 },
+        (location) => {
+          setPosition({
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude,
+          });
+        }
+      );
+      // Abonelik oluşana kadar ekrandan çıkıldıysa hemen kapat
+      if (ignore) subscription.remove();
+    }
+
+    startWatching();
+    return () => {
+      ignore = true;
+      subscription?.remove();
+    };
+  }, []);
+
+  if (permission === 'denied') {
     return (
-      <View style={[styles.container, styles.center]}>
-        <Text style={styles.text}>Karakter fotoğrafı için kamera iznine ihtiyacımız var.</Text>
-        {permission.canAskAgain ? (
-          <Pressable style={styles.button} onPress={requestPermission}>
-            <Text style={styles.buttonText}>İzin Ver</Text>
-          </Pressable>
-        ) : (
-          // Kalıcı reddedilince telefon pencereyi bir daha açmıyor
-          <Text style={styles.text}>
-            Telefonun Ayarlar menüsünden kamera iznini açabilirsin.
-          </Text>
-        )}
+      <View style={styles.container}>
+        <Text style={styles.text}>
+          Konum izni verilmedi. Telefonun ayarlarından izin verebilirsin.
+        </Text>
       </View>
     );
   }
 
-  const takePhoto = async () => {
-    const photo = await cameraRef.current?.takePictureAsync({ quality: 0.5 });
-    if (photo) setPhotoUri(photo.uri);
-  };
-
-  const flipCamera = () => {
-    setFacing(facing === 'front' ? 'back' : 'front');
-  };
-
-  if (photoUri) {
+  if (!position) {
     return (
-      <View style={[styles.container, styles.center]}>
-        <View style={styles.card}>
-          <Image
-            source={{ uri: photoUri }}
-            style={[styles.avatar, { borderColor: heroClass.color }]}
-          />
-          <Text style={styles.cardTitle}>{name || 'İsimsiz Kahraman'}</Text>
-          <Text style={[styles.className, { color: heroClass.color }]}>{heroClass.name}</Text>
-
-          <TextInput
-            style={styles.input}
-            placeholder="Karakterinin adı"
-            placeholderTextColor={Colors.muted}
-            value={name}
-            onChangeText={setName}
-          />
-
-          <View style={styles.classes}>
-            {CLASSES.map((item) => (
-              <Pressable
-                key={item.name}
-                style={[
-                  styles.classButton,
-                  item.name === heroClass.name && { backgroundColor: item.color },
-                ]}
-                onPress={() => setHeroClass(item)}
-              >
-                <Text style={styles.classText}>{item.name}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        <Pressable style={styles.button} onPress={() => setPhotoUri(null)}>
-          <Text style={styles.buttonText}>Yeniden Çek</Text>
-        </Pressable>
+      <View style={styles.container}>
+        <ActivityIndicator size="large" color={Colors.gold} />
+        <Text style={styles.text}>Konum alınıyor...</Text>
       </View>
     );
   }
+
+  const distance = treasure ? distanceInMeters(position, treasure) : null;
+  const current = distance !== null ? hint(distance) : null;
 
   return (
     <View style={styles.container}>
-      <CameraView ref={cameraRef} style={styles.camera} facing={facing} />
-      <View style={styles.controls}>
-        <Pressable style={[styles.button, styles.secondary]} onPress={flipCamera}>
-          <Text style={styles.buttonText}>Çevir</Text>
-        </Pressable>
-        <Pressable style={styles.button} onPress={takePhoto}>
-          <Text style={styles.buttonText}>Fotoğraf Çek</Text>
-        </Pressable>
-      </View>
+      <Text style={styles.coords}>
+        {position.latitude.toFixed(5)}, {position.longitude.toFixed(5)}
+      </Text>
+
+      {distance !== null && current ? (
+        <>
+          <Text style={[styles.hint, { color: current.color }]}>{current.text}</Text>
+          <Text style={styles.distance}>{Math.round(distance)} m</Text>
+        </>
+      ) : (
+        <Text style={styles.text}>
+          Hazineyi bir yere göm, sonra uzaklaşıp geri bulmaya çalış.
+        </Text>
+      )}
+
+      <Pressable style={styles.button} onPress={() => setTreasure(position)}>
+        <Text style={styles.buttonText}>Hazineyi Buraya Göm</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.navy },
-  center: { justifyContent: 'center', alignItems: 'center', padding: 24 },
-  text: { color: Colors.white, fontSize: 18, textAlign: 'center', marginBottom: 16 },
-  camera: { flex: 1 },
-  controls: { flexDirection: 'row', justifyContent: 'space-evenly', padding: 24 },
+  container: {
+    flex: 1,
+    backgroundColor: Colors.navy,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    gap: 12,
+  },
+  text: { color: Colors.white, fontSize: 18, textAlign: 'center' },
+  coords: { color: Colors.muted, fontSize: 16 },
+  hint: { fontSize: 36, fontWeight: 'bold' },
+  distance: { color: Colors.white, fontSize: 64, fontWeight: 'bold' },
   button: {
     backgroundColor: Colors.gold,
-    paddingVertical: 14,
+    paddingVertical: 16,
     paddingHorizontal: 24,
     borderRadius: 12,
-    marginTop: 12,
+    marginTop: 24,
   },
-  secondary: { backgroundColor: Colors.navyLight },
-  buttonText: { color: Colors.white, fontSize: 18, fontWeight: 'bold' },
-  card: {
-    backgroundColor: Colors.navyLight,
-    borderRadius: 16,
-    padding: 24,
-    alignItems: 'center',
-    width: '100%',
-  },
-  avatar: { width: 160, height: 160, borderRadius: 80, borderWidth: 5 },
-  cardTitle: { color: Colors.gold, fontSize: 24, fontWeight: 'bold', marginTop: 12 },
-  className: { fontSize: 16, fontWeight: 'bold', marginTop: 4 },
-  input: {
-    backgroundColor: Colors.white,
-    color: Colors.navy,
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 16,
-    width: '100%',
-    marginTop: 16,
-  },
-  classes: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  classButton: { flex: 1, padding: 10, borderRadius: 10, backgroundColor: Colors.navy },
-  classText: { color: Colors.white, fontWeight: 'bold', textAlign: 'center' },
+  buttonText: { color: Colors.navy, fontSize: 18, fontWeight: 'bold' },
 });
