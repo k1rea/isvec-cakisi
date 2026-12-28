@@ -1,139 +1,74 @@
-import { useEffect, useState } from 'react';
-import { View, Text, Pressable, Platform, useWindowDimensions, StyleSheet } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { View, Text, Vibration, StyleSheet } from 'react-native';
 import { Accelerometer } from 'expo-sensors';
 import { Colors } from '@/constants/Colors';
 
-const BALL = 40;
-const COIN = 30;
-const SPEED = 12;
-const GAME_TIME = 30;
+const SHAKE_LIMIT = 1.8;
+const WAIT_MS = 1000;
+const FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
-type Position = { x: number; y: number };
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
+function rollDie() {
+  return Math.floor(Math.random() * 6) + 1;
 }
 
-// 80: para üstteki skor yazısının altına gelmesin diye
-function randomPosition(width: number, height: number): Position {
-  return {
-    x: Math.random() * (width - COIN),
-    y: 80 + Math.random() * (height - COIN - 80),
-  };
-}
+export default function ShakeDice() {
+  // Kendin dene: iki zar birlikte atılıyor
+  const [dice, setDice] = useState<[number, number]>([1, 1]);
+  const [history, setHistory] = useState<number[]>([]);
+  // Ekranda görünmediği için state değil ref: değişince ekran yeniden çizilmiyor
+  const lastShake = useRef(0);
 
-function centerPosition(width: number, height: number): Position {
-  return { x: width / 2 - BALL / 2, y: height / 2 - BALL / 2 };
-}
-
-export default function TiltGame() {
-  const { width, height } = useWindowDimensions();
-  const [ball, setBall] = useState<Position>(() => centerPosition(width, height));
-  const [coin, setCoin] = useState<Position>(() => randomPosition(width, height));
-  const [score, setScore] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(GAME_TIME);
-
-  const finished = timeLeft === 0;
-
-  // Topu eğime göre hareket ettir; süre bitince abonelik de kapanır, top durur
   useEffect(() => {
-    if (finished) return;
-
-    // Android ile iOS'ta ivmeölçerin işareti ters
-    const sign = Platform.OS === 'android' ? -1 : 1;
-    Accelerometer.setUpdateInterval(16);
-    const subscription = Accelerometer.addListener(({ x, y }) => {
-      setBall((prev) => ({
-        x: clamp(prev.x + x * sign * SPEED, 0, width - BALL),
-        y: clamp(prev.y - y * sign * SPEED, 0, height - BALL),
-      }));
+    Accelerometer.setUpdateInterval(100);
+    const subscription = Accelerometer.addListener(({ x, y, z }) => {
+      // Telefon dururken yaklaşık 1 g, sallanınca 2-3 g'ye çıkar
+      const force = Math.sqrt(x * x + y * y + z * z);
+      const now = Date.now();
+      // Bir sallama birkaç ölçüm sürer; 1 saniye bekleyerek tek atış sayıyoruz
+      if (force > SHAKE_LIMIT && now - lastShake.current > WAIT_MS) {
+        lastShake.current = now;
+        const first = rollDie();
+        const second = rollDie();
+        setDice([first, second]);
+        setHistory((h) => [first + second, ...h].slice(0, 5));
+        Vibration.vibrate(100);
+      }
     });
     return () => subscription.remove();
-  }, [finished, width, height]);
+  }, []);
 
-  // Kendin dene: 30 saniyelik geri sayım
-  useEffect(() => {
-    if (finished) return;
-    const id = setInterval(() => setTimeLeft((t) => t - 1), 1000);
-    return () => clearInterval(id);
-  }, [finished]);
-
-  // Top her hareket ettiğinde paraya değdi mi diye bak: merkezler arasındaki
-  // mesafe iki yarıçapın toplamından küçükse değmişlerdir (Pisagor)
-  useEffect(() => {
-    const dx = ball.x + BALL / 2 - (coin.x + COIN / 2);
-    const dy = ball.y + BALL / 2 - (coin.y + COIN / 2);
-    const distance = Math.sqrt(dx * dx + dy * dy);
-
-    if (distance < (BALL + COIN) / 2) {
-      // Lint effect içinde doğrudan setState'e uyarı veriyor. Burada sorun değil:
-      // para hemen başka yere taşındığı için effect kendini tekrar tekrar tetiklemiyor
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setScore((s) => s + 1);
-      setCoin(randomPosition(width, height));
-    }
-  }, [ball, coin, width, height]);
-
-  const restart = () => {
-    setBall(centerPosition(width, height));
-    setCoin(randomPosition(width, height));
-    setScore(0);
-    setTimeLeft(GAME_TIME);
-  };
+  const [first, second] = dice;
+  // İlk açılışta da 1-1 görünüyor ama henüz zar atılmadı
+  const isDouble = history.length > 0 && first === second;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.score}>
-        Altın: {score} · Süre: {timeLeft}
+      <Text style={styles.hint}>Zar atmak için telefonu salla</Text>
+      <View style={styles.dice}>
+        <Text style={styles.face}>{FACES[first - 1]}</Text>
+        <Text style={styles.face}>{FACES[second - 1]}</Text>
+      </View>
+      <Text style={styles.value}>Toplam: {first + second}</Text>
+      <Text style={styles.double}>{isDouble ? 'Çift!' : ' '}</Text>
+      <Text style={styles.history}>
+        Son atışlar: {history.length > 0 ? history.join(' · ') : '-'}
       </Text>
-      <View style={[styles.coin, { left: coin.x, top: coin.y }]} />
-      <View style={[styles.ball, { left: ball.x, top: ball.y }]} />
-
-      {finished && (
-        <View style={styles.overlay}>
-          <Text style={styles.title}>Süre doldu!</Text>
-          <Text style={styles.result}>Skor: {score}</Text>
-          <Pressable style={styles.button} onPress={restart}>
-            <Text style={styles.buttonText}>Tekrar Oyna</Text>
-          </Pressable>
-        </View>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.navy },
-  score: {
-    position: 'absolute',
-    top: 50,
-    alignSelf: 'center',
-    color: Colors.gold,
-    fontSize: 24,
-    fontWeight: 'bold',
+  container: {
+    flex: 1,
+    backgroundColor: Colors.navy,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
   },
-  ball: {
-    position: 'absolute',
-    width: BALL,
-    height: BALL,
-    borderRadius: BALL / 2,
-    backgroundColor: Colors.white,
-  },
-  coin: {
-    position: 'absolute',
-    width: COIN,
-    height: COIN,
-    borderRadius: COIN / 2,
-    backgroundColor: Colors.gold,
-  },
-  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16 },
-  title: { color: Colors.white, fontSize: 32, fontWeight: 'bold' },
-  result: { color: Colors.gold, fontSize: 24, fontWeight: 'bold' },
-  button: {
-    backgroundColor: Colors.gold,
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 12,
-  },
-  buttonText: { color: Colors.navy, fontSize: 18, fontWeight: 'bold' },
+  hint: { color: Colors.muted, fontSize: 18, marginBottom: 24 },
+  dice: { flexDirection: 'row', gap: 16 },
+  face: { color: Colors.white, fontSize: 130, lineHeight: 150 },
+  value: { color: Colors.white, fontSize: 36, fontWeight: 'bold' },
+  double: { color: Colors.gold, fontSize: 32, fontWeight: 'bold', marginTop: 8 },
+  history: { color: Colors.white, fontSize: 18, marginTop: 24 },
 });
