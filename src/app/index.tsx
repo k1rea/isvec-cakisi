@@ -1,193 +1,237 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, Image, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '@/constants/Colors';
 
-const API = 'https://opentdb.com/api.php?amount=5&type=multiple&encode=url3986';
-const TOO_MANY_REQUESTS = 'Çok sık istek gönderildi. 5 saniye bekleyip tekrar dene.';
+const API = 'https://deckofcardsapi.com/api/deck';
 
-// API'nin gönderdiği biçim
-type ApiQuestion = {
-  category: string;
-  question: string;
-  correct_answer: string;
-  incorrect_answers: string[];
+type Card = {
+  code: string;
+  image: string;
+  value: string;
+  suit: string;
 };
 
-type TriviaResponse = {
-  response_code: number;
-  results: ApiQuestion[];
+type DeckResponse = {
+  success: boolean;
+  deck_id: string;
+  remaining: number;
 };
 
-// Ekranın ihtiyaç duyduğu biçim
-type Question = {
-  category: string;
-  question: string;
-  correct: string;
-  answers: string[];
+type DrawResponse = {
+  success: boolean;
+  cards: Card[];
+  remaining: number;
 };
 
-function shuffle(items: string[]) {
-  return [...items].sort(() => Math.random() - 0.5);
+const suitNames: Record<string, string> = {
+  HEARTS: 'Kupa',
+  DIAMONDS: 'Karo',
+  CLUBS: 'Sinek',
+  SPADES: 'Maça',
+};
+
+const valueNames: Record<string, string> = {
+  ACE: 'As',
+  KING: 'Papaz',
+  QUEEN: 'Kız',
+  JACK: 'Vale',
+};
+
+// Harfli kartların sayı değeri; diğerleri zaten '2', '3' ... '10' olarak geliyor
+const faceValues: Record<string, number> = { ACE: 1, JACK: 11, QUEEN: 12, KING: 13 };
+
+function cardValue(card: Card) {
+  return faceValues[card.value] ?? Number(card.value);
 }
 
-function toQuestion(q: ApiQuestion): Question {
-  const correct = decodeURIComponent(q.correct_answer);
-  const wrong = q.incorrect_answers.map((a) => decodeURIComponent(a));
-  return {
-    category: decodeURIComponent(q.category),
-    question: decodeURIComponent(q.question),
-    correct,
-    answers: shuffle([correct, ...wrong]),
-  };
+function cardName(card: Card) {
+  return `${suitNames[card.suit]} ${valueNames[card.value] ?? card.value}`;
 }
 
-export default function Trivia() {
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [current, setCurrent] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [score, setScore] = useState(0);
+// Üç istekte de aynı olan kısım: isteği gönder, hata kodunu kontrol et, JSON'a çevir
+async function getJson<T>(url: string): Promise<T> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Sunucu hatası: ${response.status}`);
+  return response.json();
+}
+
+type Result = 'start' | 'correct' | 'equal' | 'wrong';
+
+const resultTexts: Record<Result, string> = {
+  start: 'Sıradaki kart yüksek mi, alçak mı?',
+  correct: 'Doğru bildin!',
+  equal: 'Kartlar eşit, seri aynen devam.',
+  wrong: 'Oyun bitti',
+};
+
+export default function HighLow() {
+  const [deckId, setDeckId] = useState<string | null>(null);
+  const [card, setCard] = useState<Card | null>(null);
+  const [previous, setPrevious] = useState<Card | null>(null);
+  const [remaining, setRemaining] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [result, setResult] = useState<Result>('start');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
 
+  // Ekran açılınca ve her yeni oyunda: deste oluştur, ilk kartı çek
   useEffect(() => {
     let ignore = false;
 
-    async function loadQuestions() {
+    async function startGame() {
       try {
-        const response = await fetch(API);
-        if (response.status === 429) throw new Error(TOO_MANY_REQUESTS);
-        if (!response.ok) throw new Error(`Sunucu hatası: ${response.status}`);
-
-        const data: TriviaResponse = await response.json();
-        // HTTP başarılı olsa bile API kendi sonucunu response_code ile bildiriyor
-        if (data.response_code === 5) throw new Error(TOO_MANY_REQUESTS);
-        if (data.response_code !== 0) throw new Error('Soru bulunamadı.');
-
-        if (!ignore) setQuestions(data.results.map(toQuestion));
-      } catch (e) {
-        if (!ignore) setError(e instanceof Error ? e.message : 'Bilinmeyen hata');
+        const deck = await getJson<DeckResponse>(`${API}/new/shuffle/?deck_count=1`);
+        const draw = await getJson<DrawResponse>(`${API}/${deck.deck_id}/draw/?count=1`);
+        if (!ignore) {
+          setDeckId(deck.deck_id);
+          setCard(draw.cards[0]);
+          setRemaining(draw.remaining);
+        }
+      } catch {
+        if (!ignore) setError('Deste hazırlanamadı. İnternet bağlantını kontrol et.');
       } finally {
         if (!ignore) setLoading(false);
       }
     }
 
-    loadQuestions();
+    startGame();
     return () => {
       ignore = true;
     };
   }, [round]);
 
+  const guess = async (choice: 'high' | 'low') => {
+    if (!deckId || !card) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const draw = await getJson<DrawResponse>(`${API}/${deckId}/draw/?count=1`);
+      const next = draw.cards[0];
+      const difference = cardValue(next) - cardValue(card);
+
+      setPrevious(card);
+      setCard(next);
+      setRemaining(draw.remaining);
+
+      if (difference === 0) {
+        setResult('equal');
+      } else if (choice === 'high' ? difference > 0 : difference < 0) {
+        setResult('correct');
+        setStreak((s) => s + 1);
+      } else {
+        setResult('wrong');
+      }
+    } catch {
+      setError('Kart çekilemedi. Tekrar dene.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const newGame = () => {
-    setQuestions([]);
-    setCurrent(0);
-    setSelected(null);
-    setScore(0);
+    setDeckId(null);
+    setCard(null);
+    setPrevious(null);
+    setStreak(0);
+    setResult('start');
     setError(null);
     setLoading(true);
     setRound((r) => r + 1);
   };
 
-  if (loading) {
+  // İlk kart gelene kadar: yükleniyor ya da hata ekranı
+  if (!card) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.gold} />
-        <Text style={styles.light}>Sorular hazırlanıyor...</Text>
+      <View style={styles.container}>
+        {loading ? (
+          <>
+            <ActivityIndicator size="large" color={Colors.gold} />
+            <Text style={styles.message}>Deste hazırlanıyor...</Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.error}>{error}</Text>
+            <Pressable style={styles.button} onPress={newGame}>
+              <Text style={styles.buttonText}>Tekrar Dene</Text>
+            </Pressable>
+          </>
+        )}
       </View>
     );
   }
 
-  if (error) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
-        <Pressable style={styles.button} onPress={newGame}>
-          <Text style={styles.buttonText}>Tekrar Dene</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (current >= questions.length) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.title}>Oyun bitti!</Text>
-        <Text style={styles.light}>
-          Skorun: {score} / {questions.length}
-        </Text>
-        <Pressable style={styles.button} onPress={newGame}>
-          <Text style={styles.buttonText}>Yeni Oyun</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  const q = questions[current];
-  const answered = selected !== null;
-  const isLast = current === questions.length - 1;
-
-  const choose = (answer: string) => {
-    if (answered) return;
-    setSelected(answer);
-    if (answer === q.correct) setScore(score + 1);
-  };
-
-  const next = () => {
-    setSelected(null);
-    setCurrent(current + 1);
-  };
+  const lost = result === 'wrong';
+  const deckFinished = remaining === 0;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.progress}>
-        Soru {current + 1} / {questions.length} · Skor: {score}
+      <Text style={styles.streakLabel}>Seri</Text>
+      <Text style={styles.streak}>{streak}</Text>
+
+      <Image source={{ uri: card.image }} style={styles.cardImage} />
+      <Text style={styles.cardName}>{cardName(card)}</Text>
+      <Text style={styles.previous}>
+        {previous ? `Önceki kart: ${cardName(previous)}` : `Destede ${remaining} kart var`}
       </Text>
-      <Text style={styles.category}>{q.category}</Text>
-      <Text style={styles.question}>{q.question}</Text>
 
-      {q.answers.map((answer) => (
-        <Pressable
-          key={answer}
-          style={[
-            styles.answer,
-            answered && answer === q.correct && styles.correct,
-            answered && answer === selected && answer !== q.correct && styles.wrong,
-          ]}
-          onPress={() => choose(answer)}
-        >
-          <Text style={styles.answerText}>{answer}</Text>
-        </Pressable>
-      ))}
+      <Text style={[styles.message, lost && styles.messageLost]}>{resultTexts[result]}</Text>
+      <View style={styles.status}>
+        {loading && <ActivityIndicator color={Colors.gold} />}
+        {error && <Text style={styles.error}>{error}</Text>}
+      </View>
 
-      {answered && (
-        <Pressable style={styles.button} onPress={next}>
-          <Text style={styles.buttonText}>{isLast ? 'Sonucu Gör' : 'Sonraki Soru'}</Text>
-        </Pressable>
+      {lost || deckFinished ? (
+        <>
+          <Text style={styles.final}>
+            {lost ? `Serin: ${streak}` : `Desteyi bitirdin! Serin: ${streak}`}
+          </Text>
+          <Pressable style={styles.button} onPress={newGame}>
+            <Text style={styles.buttonText}>Yeni Oyun</Text>
+          </Pressable>
+        </>
+      ) : (
+        <View style={styles.choices}>
+          <Pressable
+            style={[styles.button, styles.choice, styles.high, loading && styles.disabled]}
+            onPress={() => guess('high')}
+            disabled={loading}
+          >
+            <Text style={styles.buttonText}>Yüksek</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.button, styles.choice, styles.low, loading && styles.disabled]}
+            onPress={() => guess('low')}
+            disabled={loading}
+          >
+            <Text style={styles.buttonText}>Alçak</Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.navy, padding: 24, paddingTop: 72 },
-  center: {
+  container: {
     flex: 1,
     backgroundColor: Colors.navy,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 16,
-    padding: 24,
+    padding: 32,
   },
-  light: { color: Colors.white, fontSize: 18 },
-  title: { color: Colors.gold, fontSize: 32, fontWeight: 'bold' },
+  streakLabel: { color: Colors.white, fontSize: 18 },
+  streak: { color: Colors.gold, fontSize: 64, fontWeight: 'bold', marginBottom: 16 },
+  cardImage: { width: 160, height: 222 },
+  cardName: { color: Colors.gold, fontSize: 22, fontWeight: 'bold', marginTop: 12 },
+  previous: { color: Colors.muted, fontSize: 15, marginTop: 4 },
+  message: { color: Colors.white, fontSize: 18, marginTop: 20, textAlign: 'center' },
+  messageLost: { color: Colors.danger, fontSize: 26, fontWeight: 'bold' },
+  // Yükseklik sabit: çark görünüp kaybolurken butonlar yerinden oynamasın
+  status: { height: 40, justifyContent: 'center' },
   error: { color: Colors.danger, fontSize: 16, textAlign: 'center' },
-  progress: { color: Colors.muted, marginBottom: 8 },
-  category: { color: Colors.gold, marginBottom: 8 },
-  question: { color: Colors.white, fontSize: 22, fontWeight: 'bold', marginBottom: 24 },
-  answer: { backgroundColor: Colors.navyLight, padding: 16, borderRadius: 12, marginBottom: 10 },
-  correct: { backgroundColor: Colors.success },
-  wrong: { backgroundColor: Colors.danger },
-  answerText: { color: Colors.white, fontSize: 17 },
+  final: { color: Colors.white, fontSize: 20 },
+  choices: { flexDirection: 'row', gap: 12, alignSelf: 'stretch' },
   button: {
     backgroundColor: Colors.gold,
     padding: 16,
@@ -195,5 +239,9 @@ const styles = StyleSheet.create({
     marginTop: 12,
     alignSelf: 'stretch',
   },
-  buttonText: { color: Colors.navy, fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
+  choice: { flex: 1 },
+  high: { backgroundColor: Colors.success },
+  low: { backgroundColor: Colors.blue },
+  disabled: { opacity: 0.4 },
+  buttonText: { color: Colors.white, fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
 });
