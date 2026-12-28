@@ -4,6 +4,7 @@ Mobil Uygulama Geliştirme I final projesi. Karakterleri listeleyen, arayıp fil
 
 - **Ad Soyad:** Oğuzhan Avşar
 - **Numara:** 24100011023
+- **Figma:** [Kahraman Takım Kurucu](https://www.figma.com/design/v0dBS8spjdfEUgS2ztF5xi/Kahraman-Takim-Kurucu)
 
 ![Karşılama, karakter listesi, karakter detayı ve takım ekranı](docs/ekranlar.jpg)
 
@@ -47,4 +48,4 @@ npx expo start
 
 ## Yapay zekâ kullanımı
 
-Bu projeyi Claude Code (Anthropic) ile hazırladım. Kodun tamamı, karşılama ekranındaki arka plan ve logo çizimleri ve bu README onunla yazıldı. Android emülatöründeki denemeleri de o yaptı.
+Bu projeyi Claude Code (Anthropic) ile hazırladım. Kodun tamamı, karşılama ekranındaki arka plan ve logo çizimleri ve bu README onunla yazıldı. Android emülatöründeki denemeleri ve Figma dosyasını da o yaptı.
