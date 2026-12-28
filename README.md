@@ -1,3 +1,8 @@
+## DOT311 ödevleri
+
+- **Final projesi:** [Kahraman Takım Kurucu](kahraman-takim-kurucu)
+- **Haftalık ödevler:** [commit geçmişinde](https://github.com/k1rea/isvec-cakisi/commits/main), her uygulama kendi commit'inde
+
 # Welcome to your Expo app 👋
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
