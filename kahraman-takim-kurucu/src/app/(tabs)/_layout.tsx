@@ -12,6 +12,7 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: Colors.navy, borderTopColor: Colors.border },
         tabBarActiveTintColor: Colors.gold,
         tabBarInactiveTintColor: Colors.muted,
+        tabBarHideOnKeyboard: true,
       }}
     >
       <Tabs.Screen
