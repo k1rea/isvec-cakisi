@@ -4,7 +4,6 @@ Mobil Uygulama Geliştirme I final projesi. Karakterleri listeleyen, arayıp fil
 
 - **Ad Soyad:** Oğuzhan Avşar
 - **Numara:** 24100011023
-- **Figma:** _bağlantı eklenecek_
 
 ![Karşılama, karakter listesi, karakter detayı ve takım ekranı](docs/ekranlar.jpg)
 
