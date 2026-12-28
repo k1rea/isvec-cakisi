@@ -22,7 +22,13 @@ export default function CharactersScreen() {
 
   if (error) {
     return (
-      <Message title="Bir sorun oldu" text={error} buttonTitle="Tekrar Dene" onPress={reload} />
+      <Message
+        icon="⚠️"
+        title="Bir sorun oldu"
+        text={error}
+        buttonTitle="Tekrar Dene"
+        onPress={reload}
+      />
     );
   }
 

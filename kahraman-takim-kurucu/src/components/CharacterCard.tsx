@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import CharacterImage from '@/components/CharacterImage';
 import DifficultyBadge from '@/components/DifficultyBadge';
@@ -8,12 +9,14 @@ type CharacterCardProps = {
   character: Character;
   inTeam?: boolean;
   onPress: () => void;
+  action?: ReactNode; // kartın sağındaki buton (Takımım ekranında "Çıkar")
 };
 
 export default function CharacterCard({
   character,
   inTeam = false,
   onPress,
+  action,
 }: CharacterCardProps) {
   return (
     <View style={styles.card}>
@@ -31,6 +34,7 @@ export default function CharacterCard({
           </View>
         </View>
       </Pressable>
+      {action}
     </View>
   );
 }

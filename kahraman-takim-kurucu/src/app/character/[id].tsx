@@ -23,7 +23,13 @@ export default function CharacterDetailScreen() {
 
   if (error) {
     return (
-      <Message title="Bir sorun oldu" text={error} buttonTitle="Tekrar Dene" onPress={reload} />
+      <Message
+        icon="⚠️"
+        title="Bir sorun oldu"
+        text={error}
+        buttonTitle="Tekrar Dene"
+        onPress={reload}
+      />
     );
   }
 
@@ -34,6 +40,7 @@ export default function CharacterDetailScreen() {
   if (!character) {
     return (
       <Message
+        icon="🔍"
         title="Karakter bulunamadı"
         text="Aradığın karakter listede yok."
         buttonTitle="Karakterlere Git"
