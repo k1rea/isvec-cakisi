@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TEAM_CAPACITY } from '@/constants/teamRules';
 
 type TeamContextValue = {
@@ -9,11 +10,44 @@ type TeamContextValue = {
   removeFromTeam: (id: number) => void;
 };
 
+const STORAGE_KEY = 'team';
+
 const TeamContext = createContext<TeamContextValue | null>(null);
 
 export function TeamProvider({ children }: { children: ReactNode }) {
   // Yalnızca id'ler tutuluyor; karakterin bilgileri zaten CharactersContext'te
   const [teamIds, setTeamIds] = useState<number[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  // Uygulama açılınca telefonda kayıtlı takım okunuyor
+  useEffect(() => {
+    async function loadTeam() {
+      try {
+        const saved = await AsyncStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const savedIds: number[] = JSON.parse(saved);
+          // Kapasite sonradan küçültülürse fazlası alınmıyor
+          setTeamIds(savedIds.slice(0, TEAM_CAPACITY));
+        }
+      } catch (e) {
+        console.warn('Kayıtlı takım okunamadı', e);
+      } finally {
+        setLoaded(true);
+      }
+    }
+
+    loadTeam();
+  }, []);
+
+  // Takım her değiştiğinde kaydediliyor. Okuma bitmeden kaydetmiyoruz,
+  // yoksa baştaki boş liste kayıtlı takımın üzerine yazılırdı.
+  useEffect(() => {
+    if (!loaded) return;
+
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(teamIds)).catch((e) =>
+      console.warn('Takım kaydedilemedi', e)
+    );
+  }, [teamIds, loaded]);
 
   const isFull = teamIds.length >= TEAM_CAPACITY;
 
