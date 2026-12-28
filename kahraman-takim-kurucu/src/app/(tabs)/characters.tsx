@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
 import CharacterCard from '@/components/CharacterCard';
 import Loading from '@/components/Loading';
 import Message from '@/components/Message';
@@ -49,7 +50,13 @@ export default function CharactersScreen() {
         data={filtered}
         keyExtractor={(item) => String(item.id)}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => <CharacterCard character={item} />}
+        renderItem={({ item }) => (
+          // Detay ekranına yalnızca id gidiyor
+          <CharacterCard
+            character={item}
+            onPress={() => router.push(`/character/${item.id}`)}
+          />
+        )}
         ListEmptyComponent={<Text style={styles.empty}>Aramana uyan karakter yok.</Text>}
       />
     </View>

@@ -16,6 +16,10 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         {/* Sekmeler kendi başlıklarını gösteriyor */}
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="character/[id]"
+          options={{ title: 'Karakter Detayı', headerBackTitle: 'Geri' }}
+        />
       </Stack>
     </CharactersProvider>
   );
