@@ -1,12 +1,12 @@
-import { FlatList, StyleSheet, Text } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import Button from '@/components/Button';
 import CharacterCard from '@/components/CharacterCard';
 import Loading from '@/components/Loading';
 import Message from '@/components/Message';
+import ScoreCard from '@/components/ScoreCard';
 import { useCharacters } from '@/context/CharactersContext';
 import { useTeam } from '@/context/TeamContext';
-import { Colors } from '@/constants/Colors';
 import { TEAM_CAPACITY } from '@/constants/teamRules';
 
 export default function TeamScreen() {
@@ -47,11 +47,7 @@ export default function TeamScreen() {
       contentContainerStyle={styles.list}
       data={team}
       keyExtractor={(item) => String(item.id)}
-      ListHeaderComponent={
-        <Text style={styles.count}>
-          {team.length}/{TEAM_CAPACITY} kahraman
-        </Text>
-      }
+      ListHeaderComponent={<ScoreCard team={team} />}
       renderItem={({ item }) => (
         <CharacterCard
           character={item}
@@ -72,5 +68,4 @@ export default function TeamScreen() {
 
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 12 },
-  count: { color: Colors.muted, fontSize: 15 },
 });

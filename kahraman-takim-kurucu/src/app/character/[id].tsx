@@ -11,7 +11,7 @@ import { useCharacters } from '@/context/CharactersContext';
 import { useTeam } from '@/context/TeamContext';
 import { Colors } from '@/constants/Colors';
 import { STATS } from '@/constants/stats';
-import { TEAM_CAPACITY } from '@/constants/teamRules';
+import { TEAM_CAPACITY, WEIGHTED_STAT } from '@/constants/teamRules';
 
 export default function CharacterDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -70,6 +70,7 @@ export default function CharacterDetailScreen() {
               label={stat.label}
               value={character.stats[stat.key]}
               color={stat.color}
+              note={stat.key === WEIGHTED_STAT ? 'puanda 2 kez sayılır' : undefined}
             />
           ))}
         </View>
