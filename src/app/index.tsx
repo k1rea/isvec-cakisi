@@ -1,99 +1,78 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
+import GoldBar from '@/components/GoldBar';
+import { usePlayer } from '@/context/PlayerContext';
+import { shopItems, type ShopItem } from '@/data/shopItems';
 import { Colors } from '@/constants/Colors';
-import { regions, type Region } from '@/data/regions';
 
-const DANGER_LIMIT = 10;
+export default function Shop() {
+  const { gold, buyItem } = usePlayer();
+  const [message, setMessage] = useState('');
 
-export default function RegionSelect() {
-  const [selectedId, setSelectedId] = useState(1);
-  const [region, setRegion] = useState<Region | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const selectRegion = (id: number) => {
-    if (id === selectedId) return;
-    setSelectedId(id);
-    setRegion(null);
-    setLoading(true);
-  };
-
+  // Mesaj 2 saniye sonra kaybolur; bu sürede yeni mesaj gelirse eski zamanlayıcı temizlenir
   useEffect(() => {
-    console.log('Yükleme başladı:', selectedId);
+    if (message === '') return;
+    const timer = setTimeout(() => setMessage(''), 2000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
-    // Sunucudan veri gelmesini 1,5 saniyelik gecikmeyle taklit ediyoruz
-    const timer = setTimeout(() => {
-      const found = regions.find((r) => r.id === selectedId) ?? null;
-      setRegion(found);
-      setLoading(false);
-      console.log('Yükleme bitti:', selectedId);
-    }, 1500);
-
-    // Yeni bölge seçilirse eski yükleme iptal edilir
-    return () => {
-      clearTimeout(timer);
-      console.log('Yükleme iptal edildi:', selectedId);
-    };
-  }, [selectedId]);
+  const handleBuy = (item: ShopItem) => {
+    const ok = buyItem(item);
+    setMessage(ok ? `${item.name} satın alındı!` : 'Yeterli altının yok!');
+  };
 
   return (
     <View style={styles.container}>
-      <View style={styles.tabs}>
-        {regions.map((r) => {
-          const active = r.id === selectedId;
-          return (
-            <Pressable
-              key={r.id}
-              style={[styles.tab, active && styles.tabActive]}
-              onPress={() => selectRegion(r.id)}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{r.name}</Text>
+      <GoldBar />
+      {message !== '' && <Text style={styles.message}>{message}</Text>}
+      <FlatList
+        data={shopItems}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={styles.list}
+        renderItem={({ item }) => (
+          <View style={styles.row}>
+            <View>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={[styles.price, gold < item.price && styles.priceTooHigh]}>
+                {item.price} altın
+              </Text>
+            </View>
+            <Pressable style={styles.button} onPress={() => handleBuy(item)}>
+              <Text style={styles.buttonText}>Satın Al</Text>
             </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.card}>
-        {loading && (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={Colors.gold} />
-            <Text style={styles.loadingText}>Bölge yükleniyor...</Text>
           </View>
         )}
-        {region && (
-          <View>
-            <Text style={styles.name}>
-              {region.name}
-              {/* Kendin dene: düşmanı 10'dan fazla olan bölgeler tehlikeli */}
-              {region.enemies > DANGER_LIMIT && <Text style={styles.danger}> Tehlikeli</Text>}
-            </Text>
-            <Text style={styles.info}>Hava: {region.weather}</Text>
-            <Text style={styles.info}>Düşman sayısı: {region.enemies}</Text>
-            <Text style={styles.description}>{region.description}</Text>
-          </View>
-        )}
-      </View>
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background, padding: 16, paddingTop: 64 },
-  tabs: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  tab: { flex: 1, padding: 10, borderRadius: 10, backgroundColor: Colors.white },
-  tabActive: { backgroundColor: Colors.navy },
-  tabText: { textAlign: 'center', color: Colors.navy, fontWeight: 'bold' },
-  tabTextActive: { color: Colors.gold },
-  card: {
-    backgroundColor: Colors.white,
-    borderRadius: 12,
-    padding: 24,
-    minHeight: 200,
-    justifyContent: 'center',
+  container: { flex: 1, backgroundColor: Colors.background },
+  message: {
+    backgroundColor: Colors.navyLight,
+    color: Colors.white,
+    padding: 12,
+    textAlign: 'center',
   },
-  center: { alignItems: 'center' },
-  loadingText: { marginTop: 12, color: Colors.muted },
-  name: { fontSize: 26, fontWeight: 'bold', marginBottom: 12 },
-  danger: { fontSize: 16, color: Colors.danger },
-  info: { fontSize: 17, marginBottom: 6 },
-  description: { fontSize: 16, fontStyle: 'italic', color: Colors.mutedDark, marginTop: 12 },
+  list: { padding: 12 },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 10,
+  },
+  name: { fontSize: 18, fontWeight: 'bold' },
+  price: { color: Colors.mutedDark, marginTop: 4 },
+  priceTooHigh: { color: Colors.danger },
+  button: {
+    backgroundColor: Colors.gold,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+  buttonText: { color: Colors.navy, fontWeight: 'bold' },
 });

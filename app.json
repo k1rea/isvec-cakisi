@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "Bölge Seçici",
+    "name": "Ganimet Dükkânı",
     "slug": "oyun-router",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "oyunrouter",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/expo.icon"
     },
