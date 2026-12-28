@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "Yüksek mi Alçak mı",
+    "name": "İvmeölçer",
     "slug": "oyun-router",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "oyunrouter",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -31,6 +31,18 @@
           "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Karakter fotoğrafı çekmek için kameranı kullanıyoruz."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hazine avı için konumunu kullanıyoruz."
         }
       ]
     ],
