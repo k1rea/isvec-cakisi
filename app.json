@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "Meteor Kaçışı",
-    "slug": "oyun-router",
+    "name": "isvec-cakisi",
+    "slug": "isvec-cakisi",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "oyunrouter",
-    "userInterfaceStyle": "dark",
+    "scheme": "isveccakisi",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -33,18 +33,7 @@
           "imageWidth": 76
         }
       ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Karakter fotoğrafı çekmek için kameranı kullanıyoruz."
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Hazine avı için konumunu kullanıyoruz."
-        }
-      ]
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,
