@@ -1,7 +1,31 @@
 ## DOT311 ödevleri
 
 - **Final projesi:** [Kahraman Takım Kurucu](kahraman-takim-kurucu)
-- **Haftalık ödevler:** [commit geçmişinde](https://github.com/k1rea/isvec-cakisi/commits/main), her uygulama kendi commit'inde
+- **Haftalık ödevler:** her uygulama `haftalar` altında kendi klasöründe
+
+- [1. Hafta: Expo projesi oluşturuldu, Merhaba Dünya ekranı düzenlendi](haftalar/01-hafta-merhaba-dunya)
+- [2. Hafta: JS ES6+ alıştırması](haftalar/02-hafta-skor-tablosu)
+- [3. Hafta: OyuncuKarti'na seviye eklendi, EsyaKarti bileşeni yazıldı](haftalar/03-hafta-oyuncu-karti)
+- [4. Hafta: Karakter profil ekranı, StatKutusu bileşeni, Zeka istatistiği ve özel görsel](haftalar/04-hafta-karakter-profili)
+- [6. Hafta: Sayı tahmin oyunu](haftalar/06-hafta-sayi-tahmin)
+- [Ek Etkinlik: Oyun dashboard paneli](haftalar/ek-etkinlik-dashboard)
+- [7. Hafta: Oyun mağazası](haftalar/07-hafta-oyun-magazasi)
+- [9. Hafta: Gezinmeli mağaza](haftalar/09-hafta-gezinmeli-magaza)
+- [10. Hafta: Tur sayacı](haftalar/10-hafta-1-tur-sayaci)
+- [10. Hafta: Bölge seçici](haftalar/10-hafta-2-bolge-secici)
+- [10. Hafta: Ganimet dükkânı](haftalar/10-hafta-3-ganimet-dukkani)
+- [10. Hafta: Ayarlar alıştırması](haftalar/10-hafta-4-ayarlar)
+- [11. Hafta: Soru kategorileri](haftalar/11-hafta-1-soru-kategorileri)
+- [11. Hafta: Kart çek](haftalar/11-hafta-2-kart-cek)
+- [11. Hafta: Canavar ansiklopedisi](haftalar/11-hafta-3-canavar-ansiklopedisi)
+- [11. Hafta: Bilgi yarışması](haftalar/11-hafta-4-bilgi-yarismasi)
+- [11. Hafta: Yüksek mi, alçak mı? alıştırması](haftalar/11-hafta-5-yuksek-alcak)
+- [12. Hafta: İvmeölçer denemesi](haftalar/12-hafta-0-ivmeolcer)
+- [12. Hafta: Eğ ve topla](haftalar/12-hafta-1-eg-ve-topla)
+- [12. Hafta: Salla ve zar at](haftalar/12-hafta-2-salla-zar-at)
+- [12. Hafta: Karakter fotoğrafı](haftalar/12-hafta-3-karakter-fotografi)
+- [12. Hafta: Hazine pusulası](haftalar/12-hafta-4-hazine-pusulasi)
+- [12. Hafta: Meteor kaçışı alıştırması](haftalar/12-hafta-5-meteor-kacisi)
 
 # Welcome to your Expo app 👋
 

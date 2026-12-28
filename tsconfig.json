@@ -19,6 +19,7 @@
   ],
   "exclude": [
     "node_modules",
-    "kahraman-takim-kurucu"
+    "kahraman-takim-kurucu",
+    "haftalar"
   ]
 }
