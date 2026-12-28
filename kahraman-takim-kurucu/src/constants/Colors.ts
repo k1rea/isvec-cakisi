@@ -8,5 +8,16 @@ export const Colors = {
   white: '#ffffff',
   muted: '#a3afc7',
   danger: '#ff6b6b',
-  success: '#3ecf8e',
+
+  // Stat barları
+  power: '#ff6b6b',
+  defense: '#5b9bff',
+  magic: '#b98aff',
+  speed: '#3ecf8e',
+
+  // Zorluk etiketleri
+  easy: '#3ecf8e',
+  medium: '#ffc24b',
+  hard: '#ff6b6b',
+  veryHard: '#d08bff',
 };

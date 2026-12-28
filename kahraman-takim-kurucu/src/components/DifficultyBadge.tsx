@@ -3,10 +3,10 @@ import { Colors } from '@/constants/Colors';
 
 // Verideki zorluklar ve renkleri
 const difficultyColors: Record<string, string> = {
-  Kolay: '#3ecf8e',
-  Orta: '#ffc24b',
-  Zor: '#ff6b6b',
-  'Çok Zor': '#d08bff',
+  Kolay: Colors.easy,
+  Orta: Colors.medium,
+  Zor: Colors.hard,
+  'Çok Zor': Colors.veryHard,
 };
 
 export default function DifficultyBadge({ difficulty }: { difficulty: string }) {

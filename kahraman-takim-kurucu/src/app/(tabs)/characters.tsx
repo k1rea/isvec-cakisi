@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import CharacterCard from '@/components/CharacterCard';
+import ErrorMessage from '@/components/ErrorMessage';
 import Loading from '@/components/Loading';
-import Message from '@/components/Message';
 import RoleFilter from '@/components/RoleFilter';
 import { useCharacters } from '@/context/CharactersContext';
 import { useTeam } from '@/context/TeamContext';
@@ -19,18 +19,7 @@ export default function CharactersScreen() {
   const [selectedRole, setSelectedRole] = useState(ALL_ROLES);
 
   if (loading) return <Loading />;
-
-  if (error) {
-    return (
-      <Message
-        icon="⚠️"
-        title="Bir sorun oldu"
-        text={error}
-        buttonTitle="Tekrar Dene"
-        onPress={reload}
-      />
-    );
-  }
+  if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
   // Roller de veriden geliyor. Set aynı rolü bir kez tutar.
   const roles = [ALL_ROLES, ...new Set(characters.map((c) => c.role))];
@@ -58,6 +47,7 @@ export default function CharactersScreen() {
         data={filtered}
         keyExtractor={(item) => String(item.id)}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderItem={({ item }) => (
           // Detay ekranına yalnızca id gidiyor
           <CharacterCard
@@ -86,6 +76,6 @@ const styles = StyleSheet.create({
     color: Colors.white,
     fontSize: 16,
   },
-  list: { padding: 16, gap: 12 },
+  list: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   empty: { color: Colors.muted, fontSize: 16, textAlign: 'center', marginTop: 32 },
 });

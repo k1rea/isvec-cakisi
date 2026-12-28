@@ -2,6 +2,7 @@ import { FlatList, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import Button from '@/components/Button';
 import CharacterCard from '@/components/CharacterCard';
+import ErrorMessage from '@/components/ErrorMessage';
 import Loading from '@/components/Loading';
 import Message from '@/components/Message';
 import ScoreCard from '@/components/ScoreCard';
@@ -14,18 +15,7 @@ export default function TeamScreen() {
   const { teamIds, removeFromTeam } = useTeam();
 
   if (loading) return <Loading />;
-
-  if (error) {
-    return (
-      <Message
-        icon="⚠️"
-        title="Bir sorun oldu"
-        text={error}
-        buttonTitle="Tekrar Dene"
-        onPress={reload}
-      />
-    );
-  }
+  if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
   // Context'te yalnızca id'ler var, karakterleri çekilen listeden buluyoruz
   const team = characters.filter((c) => teamIds.includes(c.id));

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '@/components/Button';
 import CharacterImage from '@/components/CharacterImage';
 import DifficultyBadge from '@/components/DifficultyBadge';
+import ErrorMessage from '@/components/ErrorMessage';
 import Loading from '@/components/Loading';
 import Message from '@/components/Message';
 import StatBar from '@/components/StatBar';
@@ -20,18 +21,7 @@ export default function CharacterDetailScreen() {
   const insets = useSafeAreaInsets();
 
   if (loading) return <Loading />;
-
-  if (error) {
-    return (
-      <Message
-        icon="⚠️"
-        title="Bir sorun oldu"
-        text={error}
-        buttonTitle="Tekrar Dene"
-        onPress={reload}
-      />
-    );
-  }
+  if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
   // Yeni istek yok: karakter, daha önce çekilen listeden bulunuyor.
   // Adresten gelen id metin ("3"), verideki id sayı (3), o yüzden Number(id)

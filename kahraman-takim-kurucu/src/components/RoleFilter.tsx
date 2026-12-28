@@ -37,7 +37,7 @@ export default function RoleFilter({ roles, selected, onSelect }: RoleFilterProp
 
 const styles = StyleSheet.create({
   // Uzun liste butonları sıkıştırmasın
-  scroll: { flexGrow: 0, flexShrink: 0 },
+  scroll: { flexGrow: 0, flexShrink: 0, marginBottom: 12 },
   content: { gap: 8, paddingHorizontal: 16 },
   chip: {
     paddingVertical: 8,
