@@ -1,17 +1,23 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Button from '@/components/Button';
 import CharacterImage from '@/components/CharacterImage';
 import DifficultyBadge from '@/components/DifficultyBadge';
 import Loading from '@/components/Loading';
 import Message from '@/components/Message';
 import StatBar from '@/components/StatBar';
 import { useCharacters } from '@/context/CharactersContext';
+import { useTeam } from '@/context/TeamContext';
 import { Colors } from '@/constants/Colors';
 import { STATS } from '@/constants/stats';
+import { TEAM_CAPACITY } from '@/constants/teamRules';
 
 export default function CharacterDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { characters, loading, error, reload } = useCharacters();
+  const { isFull, isInTeam, addToTeam, removeFromTeam } = useTeam();
+  const insets = useSafeAreaInsets();
 
   if (loading) return <Loading />;
 
@@ -37,33 +43,52 @@ export default function CharacterDetailScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <CharacterImage character={character} style={styles.image} letterSize={110} />
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <CharacterImage character={character} style={styles.image} letterSize={110} />
 
-      <View style={styles.info}>
-        <Text style={styles.name}>{character.name}</Text>
-        <View style={styles.tags}>
-          <Text style={styles.role}>{character.role}</Text>
-          <DifficultyBadge difficulty={character.difficulty} />
+        <View style={styles.info}>
+          <Text style={styles.name}>{character.name}</Text>
+          <View style={styles.tags}>
+            <Text style={styles.role}>{character.role}</Text>
+            <DifficultyBadge difficulty={character.difficulty} />
+          </View>
+          <Text style={styles.description}>{character.description}</Text>
         </View>
-        <Text style={styles.description}>{character.description}</Text>
-      </View>
 
-      <View style={styles.stats}>
-        {STATS.map((stat) => (
-          <StatBar
-            key={stat.key}
-            label={stat.label}
-            value={character.stats[stat.key]}
-            color={stat.color}
+        <View style={styles.stats}>
+          {STATS.map((stat) => (
+            <StatBar
+              key={stat.key}
+              label={stat.label}
+              value={character.stats[stat.key]}
+              color={stat.color}
+            />
+          ))}
+        </View>
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        {isInTeam(character.id) ? (
+          <Button
+            title="Takımdan Çıkar"
+            variant="danger"
+            onPress={() => removeFromTeam(character.id)}
           />
-        ))}
+        ) : (
+          <Button
+            title={isFull ? `Takım Dolu (${TEAM_CAPACITY}/${TEAM_CAPACITY})` : 'Takıma Ekle'}
+            disabled={isFull}
+            onPress={() => addToTeam(character.id)}
+          />
+        )}
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { flex: 1 },
   content: { paddingBottom: 24 },
   image: { width: '100%', height: 260 },
   info: { padding: 20 },
@@ -79,5 +104,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     backgroundColor: Colors.card,
+  },
+  footer: {
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    backgroundColor: Colors.navy,
   },
 });

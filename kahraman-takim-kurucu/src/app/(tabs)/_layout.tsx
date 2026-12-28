@@ -1,8 +1,11 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useTeam } from '@/context/TeamContext';
 import { Colors } from '@/constants/Colors';
 
 export default function TabsLayout() {
+  const { teamIds } = useTeam();
+
   return (
     <Tabs
       screenOptions={{
@@ -12,6 +15,7 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: Colors.navy, borderTopColor: Colors.border },
         tabBarActiveTintColor: Colors.gold,
         tabBarInactiveTintColor: Colors.muted,
+        tabBarBadgeStyle: { backgroundColor: Colors.gold, color: Colors.navy },
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -32,6 +36,8 @@ export default function TabsLayout() {
         name="team"
         options={{
           title: 'Takımım',
+          // Takım boşken rozet görünmüyor
+          tabBarBadge: teamIds.length || undefined,
           tabBarIcon: ({ color, size }) => (
             <SymbolView
               name={{ ios: 'shield.fill', android: 'shield', web: 'shield' }}

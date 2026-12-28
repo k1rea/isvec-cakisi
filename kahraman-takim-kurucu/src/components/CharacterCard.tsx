@@ -6,10 +6,15 @@ import type { Character } from '@/types/character';
 
 type CharacterCardProps = {
   character: Character;
+  inTeam?: boolean;
   onPress: () => void;
 };
 
-export default function CharacterCard({ character, onPress }: CharacterCardProps) {
+export default function CharacterCard({
+  character,
+  inTeam = false,
+  onPress,
+}: CharacterCardProps) {
   return (
     <View style={styles.card}>
       <Pressable
@@ -20,7 +25,10 @@ export default function CharacterCard({ character, onPress }: CharacterCardProps
         <View style={styles.info}>
           <Text style={styles.name}>{character.name}</Text>
           <Text style={styles.role}>{character.role}</Text>
-          <DifficultyBadge difficulty={character.difficulty} />
+          <View style={styles.tags}>
+            <DifficultyBadge difficulty={character.difficulty} />
+            {inTeam && <Text style={styles.inTeam}>✓ Takımda</Text>}
+          </View>
         </View>
       </Pressable>
     </View>
@@ -44,4 +52,6 @@ const styles = StyleSheet.create({
   info: { flex: 1 },
   name: { color: Colors.white, fontSize: 17, fontWeight: 'bold' },
   role: { color: Colors.muted, fontSize: 14, marginTop: 2, marginBottom: 8 },
+  tags: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  inTeam: { color: Colors.gold, fontSize: 13, fontWeight: 'bold' },
 });

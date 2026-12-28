@@ -6,6 +6,7 @@ import Loading from '@/components/Loading';
 import Message from '@/components/Message';
 import RoleFilter from '@/components/RoleFilter';
 import { useCharacters } from '@/context/CharactersContext';
+import { useTeam } from '@/context/TeamContext';
 import { Colors } from '@/constants/Colors';
 import { simplify } from '@/utils/text';
 
@@ -13,6 +14,7 @@ const ALL_ROLES = 'Tümü';
 
 export default function CharactersScreen() {
   const { characters, loading, error, reload } = useCharacters();
+  const { isInTeam } = useTeam();
   const [search, setSearch] = useState('');
   const [selectedRole, setSelectedRole] = useState(ALL_ROLES);
 
@@ -54,6 +56,7 @@ export default function CharactersScreen() {
           // Detay ekranına yalnızca id gidiyor
           <CharacterCard
             character={item}
+            inTeam={isInTeam(item.id)}
             onPress={() => router.push(`/character/${item.id}`)}
           />
         )}
