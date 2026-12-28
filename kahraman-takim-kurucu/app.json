@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Kahraman Takım Kurucu",
+    "slug": "kahraman-takim-kurucu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "kahramantakimkurucu",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0e1729",
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
