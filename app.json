@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "Tur Sayacı",
+    "name": "Bölge Seçici",
     "slug": "oyun-router",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "oyunrouter",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
     },

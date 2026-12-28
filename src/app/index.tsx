@@ -1,99 +1,99 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '@/constants/Colors';
+import { regions, type Region } from '@/data/regions';
 
-// Kendin dene: turun süresi üç seçenekten seçiliyor
-const ROUND_TIMES = [15, 30, 60];
+const DANGER_LIMIT = 10;
 
-export default function RoundTimer() {
-  const [roundTime, setRoundTime] = useState(30);
-  const [timeLeft, setTimeLeft] = useState(30);
-  const [running, setRunning] = useState(false);
+export default function RegionSelect() {
+  const [selectedId, setSelectedId] = useState(1);
+  const [region, setRegion] = useState<Region | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Bu ikisi state değil; yukarıdaki state'lerden hesaplanıyor
-  const finished = timeLeft === 0;
-  const ticking = running && !finished;
+  const selectRegion = (id: number) => {
+    if (id === selectedId) return;
+    setSelectedId(id);
+    setRegion(null);
+    setLoading(true);
+  };
 
   useEffect(() => {
-    if (!ticking) return;
+    console.log('Yükleme başladı:', selectedId);
 
-    const id = setInterval(() => {
-      setTimeLeft((t) => t - 1);
-    }, 1000);
+    // Sunucudan veri gelmesini 1,5 saniyelik gecikmeyle taklit ediyoruz
+    const timer = setTimeout(() => {
+      const found = regions.find((r) => r.id === selectedId) ?? null;
+      setRegion(found);
+      setLoading(false);
+      console.log('Yükleme bitti:', selectedId);
+    }, 1500);
 
-    // Sayaç durunca ya da ekrandan çıkılınca zamanlayıcıyı temizle
-    return () => clearInterval(id);
-  }, [ticking]);
-
-  const selectTime = (seconds: number) => {
-    setRoundTime(seconds);
-    setTimeLeft(seconds);
-    setRunning(false);
-  };
-
-  const reset = () => {
-    setRunning(false);
-    setTimeLeft(roundTime);
-  };
-
-  // Kendin dene: süre bitince sıfırlayıp hemen yeni turu başlat
-  const newRound = () => {
-    setTimeLeft(roundTime);
-    setRunning(true);
-  };
+    // Yeni bölge seçilirse eski yükleme iptal edilir
+    return () => {
+      clearTimeout(timer);
+      console.log('Yükleme iptal edildi:', selectedId);
+    };
+  }, [selectedId]);
 
   return (
     <View style={styles.container}>
-      <View style={styles.times}>
-        {ROUND_TIMES.map((seconds) => (
-          <Pressable
-            key={seconds}
-            style={[
-              styles.timeButton,
-              seconds === roundTime && styles.timeButtonActive,
-              ticking && styles.buttonDisabled,
-            ]}
-            onPress={() => selectTime(seconds)}
-            disabled={ticking}
-          >
-            <Text style={styles.buttonText}>{seconds} sn</Text>
-          </Pressable>
-        ))}
+      <View style={styles.tabs}>
+        {regions.map((r) => {
+          const active = r.id === selectedId;
+          return (
+            <Pressable
+              key={r.id}
+              style={[styles.tab, active && styles.tabActive]}
+              onPress={() => selectRegion(r.id)}
+            >
+              <Text style={[styles.tabText, active && styles.tabTextActive]}>{r.name}</Text>
+            </Pressable>
+          );
+        })}
       </View>
 
-      <Text style={styles.label}>Kalan Süre</Text>
-      <Text style={[styles.time, timeLeft <= 5 && styles.timeDanger]}>{timeLeft}</Text>
-      <Text style={styles.status}>
-        {finished ? 'Süre doldu!' : ticking ? 'Tur devam ediyor' : 'Hazır'}
-      </Text>
-
-      {finished ? (
-        <Pressable style={styles.button} onPress={newRound}>
-          <Text style={styles.buttonText}>Yeni Tur</Text>
-        </Pressable>
-      ) : (
-        <Pressable style={styles.button} onPress={() => setRunning(!running)}>
-          <Text style={styles.buttonText}>{ticking ? 'Durdur' : 'Başlat'}</Text>
-        </Pressable>
-      )}
-      <Pressable style={[styles.button, styles.buttonSecondary]} onPress={reset}>
-        <Text style={styles.buttonText}>Sıfırla</Text>
-      </Pressable>
+      <View style={styles.card}>
+        {loading && (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={Colors.gold} />
+            <Text style={styles.loadingText}>Bölge yükleniyor...</Text>
+          </View>
+        )}
+        {region && (
+          <View>
+            <Text style={styles.name}>
+              {region.name}
+              {/* Kendin dene: düşmanı 10'dan fazla olan bölgeler tehlikeli */}
+              {region.enemies > DANGER_LIMIT && <Text style={styles.danger}> Tehlikeli</Text>}
+            </Text>
+            <Text style={styles.info}>Hava: {region.weather}</Text>
+            <Text style={styles.info}>Düşman sayısı: {region.enemies}</Text>
+            <Text style={styles.description}>{region.description}</Text>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.navy, justifyContent: 'center', padding: 32 },
-  times: { flexDirection: 'row', gap: 8, marginBottom: 40 },
-  timeButton: { flex: 1, padding: 12, borderRadius: 10, backgroundColor: Colors.navyLight },
-  timeButtonActive: { backgroundColor: Colors.blue },
-  label: { color: Colors.muted, fontSize: 18, textAlign: 'center' },
-  time: { color: Colors.gold, fontSize: 96, fontWeight: 'bold', textAlign: 'center' },
-  timeDanger: { color: Colors.danger },
-  status: { color: Colors.white, fontSize: 18, textAlign: 'center', marginBottom: 32 },
-  button: { backgroundColor: Colors.gold, padding: 16, borderRadius: 12, marginBottom: 12 },
-  buttonSecondary: { backgroundColor: Colors.navyLight },
-  buttonDisabled: { opacity: 0.4 },
-  buttonText: { color: Colors.white, fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
+  container: { flex: 1, backgroundColor: Colors.background, padding: 16, paddingTop: 64 },
+  tabs: { flexDirection: 'row', gap: 8, marginBottom: 16 },
+  tab: { flex: 1, padding: 10, borderRadius: 10, backgroundColor: Colors.white },
+  tabActive: { backgroundColor: Colors.navy },
+  tabText: { textAlign: 'center', color: Colors.navy, fontWeight: 'bold' },
+  tabTextActive: { color: Colors.gold },
+  card: {
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    padding: 24,
+    minHeight: 200,
+    justifyContent: 'center',
+  },
+  center: { alignItems: 'center' },
+  loadingText: { marginTop: 12, color: Colors.muted },
+  name: { fontSize: 26, fontWeight: 'bold', marginBottom: 12 },
+  danger: { fontSize: 16, color: Colors.danger },
+  info: { fontSize: 17, marginBottom: 6 },
+  description: { fontSize: 16, fontStyle: 'italic', color: Colors.mutedDark, marginTop: 12 },
 });
