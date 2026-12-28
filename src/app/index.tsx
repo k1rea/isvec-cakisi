@@ -1,171 +1,115 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Image, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  FlatList,
+  Pressable,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
+import { router } from 'expo-router';
 import { Colors } from '@/constants/Colors';
+import type { MonsterSummary, MonsterListResponse } from '@/types/monster';
 
-const API = 'https://deckofcardsapi.com/api/deck';
+const API = 'https://www.dnd5eapi.co/api/2014/monsters';
 
-type Card = {
-  code: string;
-  image: string;
-  value: string;
-  suit: string;
-};
-
-type DeckResponse = {
-  success: boolean;
-  deck_id: string;
-  remaining: number;
-};
-
-type DrawResponse = {
-  success: boolean;
-  cards: Card[];
-  remaining: number;
-};
-
-// API'nin İngilizce değerlerini ekranda Türkçe göstermek için
-const suitNames: Record<string, string> = {
-  HEARTS: 'Kupa',
-  DIAMONDS: 'Karo',
-  CLUBS: 'Sinek',
-  SPADES: 'Maça',
-};
-
-const valueNames: Record<string, string> = {
-  ACE: 'As',
-  KING: 'Papaz',
-  QUEEN: 'Kız',
-  JACK: 'Vale',
-};
-
-export default function DrawCard() {
-  const [deckId, setDeckId] = useState<string | null>(null);
-  const [card, setCard] = useState<Card | null>(null);
-  const [remaining, setRemaining] = useState(0);
+export default function MonsterList() {
+  const [monsters, setMonsters] = useState<MonsterSummary[]>([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Deste yalnızca ekran ilk açıldığında oluşturulur
+  // Liste bir kez yüklenir
   useEffect(() => {
     let ignore = false;
 
-    async function createDeck() {
+    async function loadMonsters() {
       try {
-        const response = await fetch(`${API}/new/shuffle/?deck_count=1`);
+        const response = await fetch(API);
         if (!response.ok) throw new Error(`Sunucu hatası: ${response.status}`);
-        const data: DeckResponse = await response.json();
-        if (!ignore) {
-          setDeckId(data.deck_id);
-          setRemaining(data.remaining);
-        }
+        const data: MonsterListResponse = await response.json();
+        if (!ignore) setMonsters(data.results);
       } catch {
-        if (!ignore) setError('Deste oluşturulamadı. İnternet bağlantını kontrol et.');
+        if (!ignore) setError('Canavar listesi yüklenemedi.');
       } finally {
         if (!ignore) setLoading(false);
       }
     }
 
-    createDeck();
+    loadMonsters();
     return () => {
       ignore = true;
     };
   }, []);
 
-  // Bu istek kullanıcının eylemine cevap, o yüzden effect'te değil olay fonksiyonunda
-  const drawCard = async () => {
-    if (!deckId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await fetch(`${API}/${deckId}/draw/?count=1`);
-      if (!response.ok) throw new Error(`Sunucu hatası: ${response.status}`);
-      const data: DrawResponse = await response.json();
-      setCard(data.cards[0]);
-      setRemaining(data.remaining);
-    } catch {
-      setError('Kart çekilemedi. Tekrar dene.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Arama sunucuya gitmiyor, gelen listeyi telefonda süzüyor
+  const filtered = monsters.filter((m) =>
+    m.name.toLowerCase().includes(search.trim().toLowerCase())
+  );
 
-  const shuffleDeck = async () => {
-    if (!deckId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await fetch(`${API}/${deckId}/shuffle/`);
-      if (!response.ok) throw new Error(`Sunucu hatası: ${response.status}`);
-      const data: DeckResponse = await response.json();
-      setCard(null);
-      setRemaining(data.remaining);
-    } catch {
-      setError('Deste karıştırılamadı. Tekrar dene.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={Colors.navy} />
+        <Text style={styles.muted}>Canavarlar yükleniyor...</Text>
+      </View>
+    );
+  }
 
-  const cardName = card
-    ? `${suitNames[card.suit]} ${valueNames[card.value] ?? card.value}`
-    : 'Henüz kart çekmedin';
-
-  const drawDisabled = loading || !deckId || remaining === 0;
-  const shuffleDisabled = loading || !deckId;
+  if (error) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>{error}</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.remaining}>Destede kalan: {remaining}</Text>
-
-      <View style={styles.table}>
-        {card ? (
-          <Image source={{ uri: card.image }} style={styles.cardImage} />
-        ) : (
-          <View style={styles.cardBack} />
+      <TextInput
+        style={styles.search}
+        placeholder="Canavar ara (ör. dragon)"
+        placeholderTextColor={Colors.muted}
+        value={search}
+        onChangeText={setSearch}
+        autoCapitalize="none"
+      />
+      <Text style={styles.muted}>{filtered.length} canavar</Text>
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => item.index}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => (
+          <Pressable style={styles.row} onPress={() => router.push(`/monster/${item.index}`)}>
+            <Text style={styles.name}>{item.name}</Text>
+          </Pressable>
         )}
-        <Text style={styles.cardName}>{cardName}</Text>
-      </View>
-
-      {loading && <ActivityIndicator color={Colors.gold} />}
-      {error && <Text style={styles.error}>{error}</Text>}
-
-      <Pressable
-        style={[styles.button, drawDisabled && styles.disabled]}
-        onPress={drawCard}
-        disabled={drawDisabled}
-      >
-        <Text style={styles.buttonText}>
-          {remaining === 0 && deckId ? 'Deste bitti' : 'Kart Çek'}
-        </Text>
-      </Pressable>
-      <Pressable
-        style={[styles.button, styles.secondary, shuffleDisabled && styles.disabled]}
-        onPress={shuffleDeck}
-        disabled={shuffleDisabled}
-      >
-        <Text style={styles.buttonText}>Desteyi Karıştır</Text>
-      </Pressable>
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.navy, justifyContent: 'center', padding: 32 },
-  remaining: { color: Colors.white, fontSize: 18, textAlign: 'center' },
-  table: { alignItems: 'center', marginVertical: 24 },
-  cardImage: { width: 160, height: 222 },
-  cardBack: {
-    width: 160,
-    height: 222,
-    borderRadius: 10,
-    backgroundColor: Colors.navyLight,
-    borderWidth: 2,
-    borderColor: Colors.gold,
+  container: { flex: 1, backgroundColor: Colors.background, padding: 12 },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+    padding: 24,
+    backgroundColor: Colors.background,
   },
-  cardName: { color: Colors.gold, fontSize: 22, fontWeight: 'bold', marginTop: 12 },
-  error: { color: Colors.danger, textAlign: 'center', marginVertical: 8 },
-  button: { backgroundColor: Colors.gold, padding: 16, borderRadius: 12, marginTop: 12 },
-  secondary: { backgroundColor: Colors.navyLight },
-  disabled: { opacity: 0.4 },
-  buttonText: { color: Colors.white, fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
+  search: {
+    backgroundColor: Colors.white,
+    color: Colors.navy,
+    padding: 12,
+    borderRadius: 10,
+    fontSize: 16,
+    marginBottom: 8,
+  },
+  muted: { color: Colors.muted, marginBottom: 8 },
+  error: { color: Colors.danger, textAlign: 'center' },
+  row: { backgroundColor: Colors.white, padding: 16, borderRadius: 10, marginBottom: 8 },
+  name: { fontSize: 17 },
 });
