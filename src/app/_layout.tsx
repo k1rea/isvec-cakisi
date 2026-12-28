@@ -1,12 +1,11 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { PlayerProvider } from '@/context/PlayerContext';
+import { SettingsProvider } from '@/context/SettingsContext';
 import { Colors } from '@/constants/Colors';
 
-// Provider en dışta: iki sekme de aynı altını ve çantayı görüyor
 export default function RootLayout() {
   return (
-    <PlayerProvider>
+    <SettingsProvider>
       <Tabs
         screenOptions={{
           headerStyle: { backgroundColor: Colors.navy },
@@ -19,10 +18,10 @@ export default function RootLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Mağaza',
+            title: 'Oyun',
             tabBarIcon: ({ color, size }) => (
               <SymbolView
-                name={{ ios: 'cart.fill', android: 'shopping_cart', web: 'shopping_cart' }}
+                name={{ ios: 'gamecontroller.fill', android: 'sports_esports', web: 'sports_esports' }}
                 tintColor={color}
                 size={size}
               />
@@ -30,12 +29,12 @@ export default function RootLayout() {
           }}
         />
         <Tabs.Screen
-          name="inventory"
+          name="settings"
           options={{
-            title: 'Çanta',
+            title: 'Ayarlar',
             tabBarIcon: ({ color, size }) => (
               <SymbolView
-                name={{ ios: 'bag.fill', android: 'backpack', web: 'backpack' }}
+                name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }}
                 tintColor={color}
                 size={size}
               />
@@ -43,6 +42,6 @@ export default function RootLayout() {
           }}
         />
       </Tabs>
-    </PlayerProvider>
+    </SettingsProvider>
   );
 }

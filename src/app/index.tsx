@@ -1,78 +1,72 @@
 import { useEffect, useState } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
-import GoldBar from '@/components/GoldBar';
-import { usePlayer } from '@/context/PlayerContext';
-import { shopItems, type ShopItem } from '@/data/shopItems';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { useSettings, type Difficulty } from '@/context/SettingsContext';
 import { Colors } from '@/constants/Colors';
 
-export default function Shop() {
-  const { gold, buyItem } = usePlayer();
-  const [message, setMessage] = useState('');
+// Zorluğa göre tur süresi (saniye)
+const ROUND_TIMES: Record<Difficulty, number> = { Kolay: 60, Orta: 40, Zor: 20 };
 
-  // Mesaj 2 saniye sonra kaybolur; bu sürede yeni mesaj gelirse eski zamanlayıcı temizlenir
-  useEffect(() => {
-    if (message === '') return;
-    const timer = setTimeout(() => setMessage(''), 2000);
-    return () => clearTimeout(timer);
-  }, [message]);
-
-  const handleBuy = (item: ShopItem) => {
-    const ok = buyItem(item);
-    setMessage(ok ? `${item.name} satın alındı!` : 'Yeterli altının yok!');
-  };
+export default function Game() {
+  const { soundOn, difficulty } = useSettings();
 
   return (
     <View style={styles.container}>
-      <GoldBar />
-      {message !== '' && <Text style={styles.message}>{message}</Text>}
-      <FlatList
-        data={shopItems}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <View>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={[styles.price, gold < item.price && styles.priceTooHigh]}>
-                {item.price} altın
-              </Text>
-            </View>
-            <Pressable style={styles.button} onPress={() => handleBuy(item)}>
-              <Text style={styles.buttonText}>Satın Al</Text>
-            </Pressable>
-          </View>
-        )}
-      />
+      <Text style={styles.settings}>
+        Zorluk: {difficulty} · Ses: {soundOn ? 'Açık' : 'Kapalı'}
+      </Text>
+      {/* key değişince React sayacı baştan kurar: zorluk değişti = yeni süreyle sıfırdan */}
+      <Countdown key={difficulty} seconds={ROUND_TIMES[difficulty]} />
+    </View>
+  );
+}
+
+function Countdown({ seconds }: { seconds: number }) {
+  const [timeLeft, setTimeLeft] = useState(seconds);
+  const [running, setRunning] = useState(false);
+
+  const finished = timeLeft === 0;
+  const ticking = running && !finished;
+
+  useEffect(() => {
+    if (!ticking) return;
+    const id = setInterval(() => setTimeLeft((t) => t - 1), 1000);
+    return () => clearInterval(id);
+  }, [ticking]);
+
+  const reset = () => {
+    setRunning(false);
+    setTimeLeft(seconds);
+  };
+
+  return (
+    <View style={styles.game}>
+      <Text style={[styles.time, timeLeft <= 5 && styles.timeDanger]}>{timeLeft}</Text>
+      <Text style={styles.status}>
+        {finished ? 'Süre doldu!' : ticking ? 'Tur devam ediyor' : 'Hazır'}
+      </Text>
+      <Pressable
+        style={[styles.button, finished && styles.buttonDisabled]}
+        onPress={() => setRunning(!running)}
+        disabled={finished}
+      >
+        <Text style={styles.buttonText}>{ticking ? 'Durdur' : 'Başlat'}</Text>
+      </Pressable>
+      <Pressable style={[styles.button, styles.buttonSecondary]} onPress={reset}>
+        <Text style={styles.buttonText}>Sıfırla</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  message: {
-    backgroundColor: Colors.navyLight,
-    color: Colors.white,
-    padding: 12,
-    textAlign: 'center',
-  },
-  list: { padding: 12 },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 10,
-  },
-  name: { fontSize: 18, fontWeight: 'bold' },
-  price: { color: Colors.mutedDark, marginTop: 4 },
-  priceTooHigh: { color: Colors.danger },
-  button: {
-    backgroundColor: Colors.gold,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-  },
-  buttonText: { color: Colors.navy, fontWeight: 'bold' },
+  container: { flex: 1, backgroundColor: Colors.navy, padding: 32 },
+  settings: { color: Colors.gold, fontSize: 18, textAlign: 'center' },
+  game: { flex: 1, justifyContent: 'center' },
+  time: { color: Colors.gold, fontSize: 96, fontWeight: 'bold', textAlign: 'center' },
+  timeDanger: { color: Colors.danger },
+  status: { color: Colors.white, fontSize: 18, textAlign: 'center', marginBottom: 32 },
+  button: { backgroundColor: Colors.gold, padding: 16, borderRadius: 12, marginBottom: 12 },
+  buttonSecondary: { backgroundColor: Colors.navyLight },
+  buttonDisabled: { opacity: 0.4 },
+  buttonText: { color: Colors.white, fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
 });
