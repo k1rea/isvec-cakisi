@@ -1,93 +1,171 @@
 import { useEffect, useState } from 'react';
-import { View, Text, FlatList, ActivityIndicator, Button, StyleSheet } from 'react-native';
+import { View, Text, Image, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '@/constants/Colors';
 
-type Category = {
-  id: number;
-  name: string;
+const API = 'https://deckofcardsapi.com/api/deck';
+
+type Card = {
+  code: string;
+  image: string;
+  value: string;
+  suit: string;
 };
 
-type CategoryResponse = {
-  trivia_categories: Category[];
+type DeckResponse = {
+  success: boolean;
+  deck_id: string;
+  remaining: number;
 };
 
-export default function Categories() {
-  const [categories, setCategories] = useState<Category[]>([]);
+type DrawResponse = {
+  success: boolean;
+  cards: Card[];
+  remaining: number;
+};
+
+// API'nin İngilizce değerlerini ekranda Türkçe göstermek için
+const suitNames: Record<string, string> = {
+  HEARTS: 'Kupa',
+  DIAMONDS: 'Karo',
+  CLUBS: 'Sinek',
+  SPADES: 'Maça',
+};
+
+const valueNames: Record<string, string> = {
+  ACE: 'As',
+  KING: 'Papaz',
+  QUEEN: 'Kız',
+  JACK: 'Vale',
+};
+
+export default function DrawCard() {
+  const [deckId, setDeckId] = useState<string | null>(null);
+  const [card, setCard] = useState<Card | null>(null);
+  const [remaining, setRemaining] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
+  // Deste yalnızca ekran ilk açıldığında oluşturulur
   useEffect(() => {
     let ignore = false;
 
-    async function loadCategories() {
+    async function createDeck() {
       try {
-        const response = await fetch('https://opentdb.com/api_category.php');
-        // fetch 404 gibi kodlarda hata fırlatmaz, kontrolü biz yapıyoruz
-        if (!response.ok) {
-          throw new Error(`Sunucu hatası: ${response.status}`);
+        const response = await fetch(`${API}/new/shuffle/?deck_count=1`);
+        if (!response.ok) throw new Error(`Sunucu hatası: ${response.status}`);
+        const data: DeckResponse = await response.json();
+        if (!ignore) {
+          setDeckId(data.deck_id);
+          setRemaining(data.remaining);
         }
-        const data: CategoryResponse = await response.json();
-        if (!ignore) setCategories(data.trivia_categories);
       } catch {
-        if (!ignore) setError('Kategoriler yüklenemedi. İnternet bağlantını kontrol et.');
+        if (!ignore) setError('Deste oluşturulamadı. İnternet bağlantını kontrol et.');
       } finally {
         if (!ignore) setLoading(false);
       }
     }
 
-    loadCategories();
-
-    // Ekrandan çıkılırsa ya da yeni istek başlarsa eski cevap yok sayılır
+    createDeck();
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, []);
 
-  const retry = () => {
+  // Bu istek kullanıcının eylemine cevap, o yüzden effect'te değil olay fonksiyonunda
+  const drawCard = async () => {
+    if (!deckId) return;
     setLoading(true);
     setError(null);
-    setReloadKey((k) => k + 1);
+    try {
+      const response = await fetch(`${API}/${deckId}/draw/?count=1`);
+      if (!response.ok) throw new Error(`Sunucu hatası: ${response.status}`);
+      const data: DrawResponse = await response.json();
+      setCard(data.cards[0]);
+      setRemaining(data.remaining);
+    } catch {
+      setError('Kart çekilemedi. Tekrar dene.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.navy} />
-        <Text>Yükleniyor...</Text>
-      </View>
-    );
-  }
+  const shuffleDeck = async () => {
+    if (!deckId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`${API}/${deckId}/shuffle/`);
+      if (!response.ok) throw new Error(`Sunucu hatası: ${response.status}`);
+      const data: DeckResponse = await response.json();
+      setCard(null);
+      setRemaining(data.remaining);
+    } catch {
+      setError('Deste karıştırılamadı. Tekrar dene.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (error) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
-        <Button title="Tekrar Dene" onPress={retry} />
-      </View>
-    );
-  }
+  const cardName = card
+    ? `${suitNames[card.suit]} ${valueNames[card.value] ?? card.value}`
+    : 'Henüz kart çekmedin';
+
+  const drawDisabled = loading || !deckId || remaining === 0;
+  const shuffleDisabled = loading || !deckId;
 
   return (
-    <FlatList
-      style={styles.list}
-      data={categories}
-      keyExtractor={(item) => String(item.id)}
-      renderItem={({ item }) => <Text style={styles.row}>{item.name}</Text>}
-    />
+    <View style={styles.container}>
+      <Text style={styles.remaining}>Destede kalan: {remaining}</Text>
+
+      <View style={styles.table}>
+        {card ? (
+          <Image source={{ uri: card.image }} style={styles.cardImage} />
+        ) : (
+          <View style={styles.cardBack} />
+        )}
+        <Text style={styles.cardName}>{cardName}</Text>
+      </View>
+
+      {loading && <ActivityIndicator color={Colors.gold} />}
+      {error && <Text style={styles.error}>{error}</Text>}
+
+      <Pressable
+        style={[styles.button, drawDisabled && styles.disabled]}
+        onPress={drawCard}
+        disabled={drawDisabled}
+      >
+        <Text style={styles.buttonText}>
+          {remaining === 0 && deckId ? 'Deste bitti' : 'Kart Çek'}
+        </Text>
+      </Pressable>
+      <Pressable
+        style={[styles.button, styles.secondary, shuffleDisabled && styles.disabled]}
+        onPress={shuffleDeck}
+        disabled={shuffleDisabled}
+      >
+        <Text style={styles.buttonText}>Desteyi Karıştır</Text>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-    padding: 24,
-    backgroundColor: Colors.white,
+  container: { flex: 1, backgroundColor: Colors.navy, justifyContent: 'center', padding: 32 },
+  remaining: { color: Colors.white, fontSize: 18, textAlign: 'center' },
+  table: { alignItems: 'center', marginVertical: 24 },
+  cardImage: { width: 160, height: 222 },
+  cardBack: {
+    width: 160,
+    height: 222,
+    borderRadius: 10,
+    backgroundColor: Colors.navyLight,
+    borderWidth: 2,
+    borderColor: Colors.gold,
   },
-  error: { color: Colors.danger, textAlign: 'center' },
-  list: { backgroundColor: Colors.white },
-  row: { padding: 16, borderBottomWidth: 1, borderBottomColor: '#ddd', fontSize: 16 },
+  cardName: { color: Colors.gold, fontSize: 22, fontWeight: 'bold', marginTop: 12 },
+  error: { color: Colors.danger, textAlign: 'center', marginVertical: 8 },
+  button: { backgroundColor: Colors.gold, padding: 16, borderRadius: 12, marginTop: 12 },
+  secondary: { backgroundColor: Colors.navyLight },
+  disabled: { opacity: 0.4 },
+  buttonText: { color: Colors.white, fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
 });
