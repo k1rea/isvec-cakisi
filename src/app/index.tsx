@@ -1,72 +1,93 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { useSettings, type Difficulty } from '@/context/SettingsContext';
+import { View, Text, FlatList, ActivityIndicator, Button, StyleSheet } from 'react-native';
 import { Colors } from '@/constants/Colors';
 
-// Zorluğa göre tur süresi (saniye)
-const ROUND_TIMES: Record<Difficulty, number> = { Kolay: 60, Orta: 40, Zor: 20 };
+type Category = {
+  id: number;
+  name: string;
+};
 
-export default function Game() {
-  const { soundOn, difficulty } = useSettings();
+type CategoryResponse = {
+  trivia_categories: Category[];
+};
 
-  return (
-    <View style={styles.container}>
-      <Text style={styles.settings}>
-        Zorluk: {difficulty} · Ses: {soundOn ? 'Açık' : 'Kapalı'}
-      </Text>
-      {/* key değişince React sayacı baştan kurar: zorluk değişti = yeni süreyle sıfırdan */}
-      <Countdown key={difficulty} seconds={ROUND_TIMES[difficulty]} />
-    </View>
-  );
-}
-
-function Countdown({ seconds }: { seconds: number }) {
-  const [timeLeft, setTimeLeft] = useState(seconds);
-  const [running, setRunning] = useState(false);
-
-  const finished = timeLeft === 0;
-  const ticking = running && !finished;
+export default function Categories() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (!ticking) return;
-    const id = setInterval(() => setTimeLeft((t) => t - 1), 1000);
-    return () => clearInterval(id);
-  }, [ticking]);
+    let ignore = false;
 
-  const reset = () => {
-    setRunning(false);
-    setTimeLeft(seconds);
+    async function loadCategories() {
+      try {
+        const response = await fetch('https://opentdb.com/api_category.php');
+        // fetch 404 gibi kodlarda hata fırlatmaz, kontrolü biz yapıyoruz
+        if (!response.ok) {
+          throw new Error(`Sunucu hatası: ${response.status}`);
+        }
+        const data: CategoryResponse = await response.json();
+        if (!ignore) setCategories(data.trivia_categories);
+      } catch {
+        if (!ignore) setError('Kategoriler yüklenemedi. İnternet bağlantını kontrol et.');
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+
+    loadCategories();
+
+    // Ekrandan çıkılırsa ya da yeni istek başlarsa eski cevap yok sayılır
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey]);
+
+  const retry = () => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((k) => k + 1);
   };
 
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={Colors.navy} />
+        <Text>Yükleniyor...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>{error}</Text>
+        <Button title="Tekrar Dene" onPress={retry} />
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.game}>
-      <Text style={[styles.time, timeLeft <= 5 && styles.timeDanger]}>{timeLeft}</Text>
-      <Text style={styles.status}>
-        {finished ? 'Süre doldu!' : ticking ? 'Tur devam ediyor' : 'Hazır'}
-      </Text>
-      <Pressable
-        style={[styles.button, finished && styles.buttonDisabled]}
-        onPress={() => setRunning(!running)}
-        disabled={finished}
-      >
-        <Text style={styles.buttonText}>{ticking ? 'Durdur' : 'Başlat'}</Text>
-      </Pressable>
-      <Pressable style={[styles.button, styles.buttonSecondary]} onPress={reset}>
-        <Text style={styles.buttonText}>Sıfırla</Text>
-      </Pressable>
-    </View>
+    <FlatList
+      style={styles.list}
+      data={categories}
+      keyExtractor={(item) => String(item.id)}
+      renderItem={({ item }) => <Text style={styles.row}>{item.name}</Text>}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.navy, padding: 32 },
-  settings: { color: Colors.gold, fontSize: 18, textAlign: 'center' },
-  game: { flex: 1, justifyContent: 'center' },
-  time: { color: Colors.gold, fontSize: 96, fontWeight: 'bold', textAlign: 'center' },
-  timeDanger: { color: Colors.danger },
-  status: { color: Colors.white, fontSize: 18, textAlign: 'center', marginBottom: 32 },
-  button: { backgroundColor: Colors.gold, padding: 16, borderRadius: 12, marginBottom: 12 },
-  buttonSecondary: { backgroundColor: Colors.navyLight },
-  buttonDisabled: { opacity: 0.4 },
-  buttonText: { color: Colors.white, fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+    padding: 24,
+    backgroundColor: Colors.white,
+  },
+  error: { color: Colors.danger, textAlign: 'center' },
+  list: { backgroundColor: Colors.white },
+  row: { padding: 16, borderBottomWidth: 1, borderBottomColor: '#ddd', fontSize: 16 },
 });
